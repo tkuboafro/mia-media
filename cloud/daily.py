@@ -29,9 +29,13 @@ def log(*a): print(time.strftime("%H:%M:%S"), *a, flush=True)
 # ---------- 1. 準備 ----------
 def gcloud_ready():
     key = os.environ.get("GCP_SM_SA_KEY_JSON")
-    if not key: raise SystemExit("GCP_SM_SA_KEY_JSON が無い（環境の設定を確認）")
-    f = tempfile.NamedTemporaryFile("w", suffix=".json", delete=False); f.write(key); f.close()
     env = {k: v for k, v in os.environ.items() if k != "CLOUDSDK_AUTH_ACCESS_TOKEN"}
+    if not key:   # 常駐 Mac（2026-12-02〜）: Mac の gcloud の認証のまま読む（SA に切り替えると Mac 全体の gcloud の既定が変わる）
+        if subprocess.run(["gcloud", "secrets", "versions", "access", "latest", "--secret=mia-notion-token", f"--project={PROJECT}"],
+                          env=env, capture_output=True).returncode == 0:
+            return env
+        raise SystemExit("GCP_SM_SA_KEY_JSON が無く、この端末の gcloud でも SM を読めない")
+    f = tempfile.NamedTemporaryFile("w", suffix=".json", delete=False); f.write(key); f.close()
     subprocess.run(["gcloud", "auth", "activate-service-account", f"--key-file={f.name}", "-q"], env=env, capture_output=True, check=True)
     os.unlink(f.name)
     return env
@@ -63,8 +67,14 @@ def setup():
     os.makedirs(DATA, exist_ok=True)
     env = gcloud_ready()
     sec = {"NOTION_TOKEN": sm("mia-notion-token", env), "UNSPLASH_KEY": sm("unsplash-access-key", env), "PEXELS_KEY": sm("pexels-api-key", env)}
-    with open(os.path.join(REPO, "secrets.env"), "w") as f:   # .gitignore 済み
-        for k, v in sec.items(): f.write(f"{k}={v}\n")
+    path = os.path.join(REPO, "secrets.env")   # .gitignore 済み。ほかのキー（Mac の写しにある X・Buffer など）は残して上書き
+    keep = {}
+    if os.path.exists(path):
+        for line in open(path):
+            k, sep, v = line.rstrip("\n").partition("=")
+            if sep and k not in sec: keep[k] = v
+    with open(path, "w") as f:
+        for k, v in {**keep, **sec}.items(): f.write(f"{k}={v}\n")
     os.environ.update(sec)
     if not os.path.isdir(os.path.join(REPO, "site", "node_modules")):
         subprocess.run(["npm", "ci", "--no-audit", "--no-fund"], cwd=os.path.join(REPO, "site"), check=True, capture_output=True)
