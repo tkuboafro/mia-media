@@ -1,5 +1,11 @@
 # MIA メディア（The Sake Wire）HANDOFF
 
+## 🔵 2026-12-02〜 常駐 Mac の「MIA」セッション（いまの正・まずここ）
+- 旧体制（クラウドの mia-media・MIA-mgr ほか）は 12/1 で終了。MADE IN AKITA 全体を常駐 Mac（メイン Mac）の「MIA」セッション 1 本が持つ。入口は claude-workspace の `project/mia/ops/README.md`（自動化の一覧は `INVENTORY.md`）
+- 毎朝の記事作成は **この Mac の予定タスク `mia-sakewire-daily`（06:37 JST）** が `~/mia-media` で `cloud/daily.py` を実行（本文の控え claude-workspace `project/mia/ops/scheduled_tasks/sakewire-daily.md`）。クラウドの trig_01Gd1qoD5CNddjjSM8tKkb62 は 12/2 に無効化（消していない）
+- SNS 投稿は Cloud Run otacon-hub の `POST /mia`（Scheduler otacon-hub-mia・10 分ごと・本体 claude-workspace `infra/otacon_hub/mia_sns.py`）。11/27〜12/2 は巡回全停止で止まっていた（12/2 再開）
+- 下の「2026-11-19〜」の節はクラウド時代の記録（セッション ID・send_message・ask_otacon の経路は古い）
+
 ## 🟢 2026-11-19〜 クラウドの専用セッション mia-media（まずここを読む）
 - このセッションは **mia-media**: The Sake Wire（sakewire.com）の毎朝の記事作成・公開・SNS 投稿の監視、sakewire.com 側の SEO／AI 検索対策（llms.txt・robots・JSON-LD・蔵元ページの受賞歴）。11/19 に MIA-mgr のセッションから独立
 - 上位: MIA-mgr（claude-workspace `project/mia/HANDOFF.md`・セッション session_01WJxMgpND9B1BqEaX9JWYsT）。EC（Shopify・made-in-akita.com）は mia-ec（`project/mia/ec/HANDOFF.md`）
