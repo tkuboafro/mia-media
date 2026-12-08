@@ -188,7 +188,7 @@ def choose(arts, n):
     log(f"選定: 未使用 {len(ranked)} 件 → スコア {floor} 以上の上位 {len(cands)} 件を AI で重複判定")
     if not cands: return []
     pub = "\n".join(f"- {a['date']} {a['title']}｜{a['src_title']}" for a in reversed(arts[-250:]))
-    cand = "\n".join(f"{i}. [{r.get('published','')[:10]}] {r.get('title','')} — {(r.get('summary_ja') or '')[:160]}" for i, r in enumerate(cands, 1))
+    cand = "\n".join(f"{i}. [{(r.get('published') or '')[:10]}] {r.get('title','')} — {(r.get('summary_ja') or '')[:160]}" for i, r in enumerate(cands, 1))
     res = ask_json(DEDUP.format(pub=pub, cand=cand))
     for k, why in (res.get("drop") or {}).items():
         try: log(f"  外す {k}. {cands[int(k) - 1].get('title','')[:40]} — {why}")
@@ -224,7 +224,7 @@ if __name__ == "__main__":
     collect(env)
     arts = published()
     picks = choose(arts, n)
-    for r in picks: log("  採用:", r.get("published", "")[:10], r.get("title", "")[:60])
+    for r in picks: log("  採用:", (r.get("published") or "")[:10], r.get("title", "")[:60])
     if "--dry" in a or not picks:
         log("記事にする候補なし" if not picks else "dry: ここで止める"); sys.exit(0)
     slugs = []
