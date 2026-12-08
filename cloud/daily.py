@@ -19,7 +19,8 @@ import datetime as dt, glob, json, os, re, subprocess, sys, tempfile, time
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HOME = os.path.expanduser("~/mia-media")
 DATA = os.path.join(REPO, "data")
-FOLDER = "1E9_QnNhULd9KkEfMqxlEwQPxzhZ9Gvuk"   # Drive「MIA-NEWS（Grok 自動収集）」
+# Drive「MIA-NEWS（Grok 自動収集）」。11/26 から Grok がマイドライブ直下に同名フォルダを作ってそちらへ保存するため両方を読む
+FOLDERS = ["1E9_QnNhULd9KkEfMqxlEwQPxzhZ9Gvuk", "1vu2DODCDFKhuMbrP-_Lh-hc_TRe4SElD"]
 PROJECT = "danshikolab"
 
 
@@ -102,7 +103,7 @@ def items_of(d):
 def collect(env):
     import requests
     h = {"Authorization": "Bearer " + drive_token(env)}
-    q = f"'{FOLDER}' in parents and name contains 'MIA-NEWS_' and trashed = false"
+    q = "(" + " or ".join(f"'{x}' in parents" for x in FOLDERS) + ") and name contains 'MIA-NEWS_' and trashed = false"
     files = requests.get("https://www.googleapis.com/drive/v3/files", headers=h, timeout=60,
                          params={"q": q, "fields": "files(id,name,createdTime)", "orderBy": "createdTime", "pageSize": 1000}).json().get("files", [])
     rows, seen = [], set()
