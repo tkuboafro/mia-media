@@ -13,13 +13,18 @@ BODY:
 {body}"""
 def translate(ja, model="opus", hero_alt=""):
     p = P.format(langs=", ".join(f"{k} ({v})" for k, v in LANGS.items()), title=ja["title"], lead=ja["lead"], hero=hero_alt or "", body=ja["body_md"])
-    r = subprocess.run(["claude", "-p", p, "--output-format", "json", "--model", model, "--allowedTools", ""], capture_output=True, text=True, timeout=1200)
-    try: raw = json.loads(r.stdout).get("result", "")
-    except Exception: raw = r.stdout
-    raw = re.sub(r"^```(?:json)?|```$", "", raw.strip(), flags=re.M).strip()
-    out = json.loads(raw[raw.find("{"):raw.rfind("}") + 1])
-    for L in LANGS:
-        assert out.get(L, {}).get("title") and out[L].get("body_md"), f"missing {L}"
-    return out
+    err = None
+    for _ in range(3):   # モデルの返す JSON がたまに崩れるので取り直す（2026-12-29 に 1 本が未公開で残った）
+        r = subprocess.run(["claude", "-p", p, "--output-format", "json", "--model", model, "--allowedTools", ""], capture_output=True, text=True, timeout=1200)
+        try: raw = json.loads(r.stdout).get("result", "")
+        except Exception: raw = r.stdout
+        raw = re.sub(r"^```(?:json)?|```$", "", raw.strip(), flags=re.M).strip()
+        try:
+            out = json.loads(raw[raw.find("{"):raw.rfind("}") + 1])
+            for L in LANGS:
+                assert out.get(L, {}).get("title") and out[L].get("body_md"), f"missing {L}"
+            return out
+        except (ValueError, AssertionError) as e: err = e
+    raise err
 if __name__ == "__main__":
     meta = json.load(open(sys.argv[1])); print(json.dumps(translate(meta["ja"]), ensure_ascii=False)[:500])
